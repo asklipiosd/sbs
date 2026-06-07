@@ -1,0 +1,13 @@
+[src]
+files = ["main.c"]
+dependencies = ["tomlc17",]
+
+[debug]
+compiler = "cc"
+flags = ["-Wall"]
+output = "sbs_debug"
+
+[default]
+compiler = "cc"
+flags = ["-O3"]
+output = "sbs_def"
