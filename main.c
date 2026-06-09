@@ -1,3 +1,4 @@
+#include "parallel_compiliation.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -105,59 +106,44 @@ int main(int argc, char *argv[]) {
 
     // deps list
     size_t len = 1;
-    for (int i = 0; i < deps.u.arr.size; i++)
-        len += strlen(depes[i]) + 3; // "-l"/" " + dep
 
-    char *deps_list = malloc(len);
-    deps_list[0] = '\0';
     for (int i = 0; i < deps.u.arr.size; i++) {
-        strcat(deps_list, "-l");
-        strcat(deps_list, depes[i]);
-        if (i < deps.u.arr.size - 1)
-            strcat(deps_list, " ");
-        free(depes[i]);
+        char *temp = NULL;
+        temp = malloc(strlen(depes[i]) + 1);
+        strcpy(temp, depes[i]);
+        depes[i] = realloc(depes[i],
+                           strlen(depes[i]) + 2 + 1); // + "-l" null terminator
+        sprintf(depes[i], "-l%s", temp);
+        free(temp);
     }
 
-    // src list
-    len = 1;
-    for (int i = 0; i < src.u.arr.size; i++)
-        len += strlen(src_files[i]) + 1;
-
-    char *src_list = malloc(len);
-    src_list[0] = '\0';
-    for (int i = 0; i < src.u.arr.size; i++) {
-        strcat(src_list, src_files[i]);
-        if (i < src.u.arr.size - 1)
-            strcat(src_list, " ");
+    // deps size
+    size_t deps_size;
+    for (int i = 0; i < deps.u.arr.size; i++) {
+        deps_size = deps_size + strlen(depes[i]);
     }
 
-    // src list
-    len = 1;
-    for (int i = 0; i < flag_toml.u.arr.size; i++)
-        len += strlen(flags_list[i]) + 1;
-
-    flags = malloc(len);
-    flags[0] = '\0';
+    // flags size
+    size_t flags_size;
     for (int i = 0; i < flag_toml.u.arr.size; i++) {
-        strcat(flags, flags_list[i]);
-        if (i < flag_toml.u.arr.size - 1)
-            strcat(flags, " ");
+        flags_size = flags_size + strlen(flags_list[i]);
     }
 
-    size_t cmd_len = strlen(compiler.u.s) + strlen(output.u.s) +
-                     strlen(src_list) + strlen(deps_list) + 5 * strlen(" ") +
-                     strlen("-o ") + 1 + strlen(flags);
-    char cmd[cmd_len];
-    sprintf(cmd, "%s -o %s %s %s %s", compiler.u.s, output.u.s, src_list,
-            deps_list, flags);
-    printf("\n%s\n", cmd);
-    system(cmd);
+    char **args_list = malloc(deps_size + flags_size + 2 + 1);
+    for (int i = 0; i < deps.u.arr.size; i++)
+        args_list[i] = depes[i];
 
+    for (int i = deps.u.arr.size; i < deps.u.arr.size + flag_toml.u.arr.size;
+         i++)
+        args_list[i] = flags_list[i - deps.u.arr.size];
+    args_list[deps.u.arr.size + flag_toml.u.arr.size] = "-c";
+
+    compile_all(src_files, args_list, compiler.u.s, src.u.arr.size);
+
+    free(args_list);
     free(flag_query);
     free(flags);
     free(flags_list);
-    free(src_list);
-    free(deps_list);
     free(depes);
     for (int i = 0; i < src.u.arr.size; i++)
         free(src_files[i]);
