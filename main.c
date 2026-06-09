@@ -1,4 +1,4 @@
-#include "parallel_compiliation.h"
+#include "parallel_compilation.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
     char *output_query = NULL;
 
     if (!result.ok) {
-        error(result.errmsg, 0);
+        error(NULL, 0);
     }
 
     // files
@@ -105,7 +105,6 @@ int main(int argc, char *argv[]) {
     }
 
     // deps list
-    size_t len = 1;
 
     for (int i = 0; i < deps.u.arr.size; i++) {
         char *temp = NULL;
@@ -117,19 +116,9 @@ int main(int argc, char *argv[]) {
         free(temp);
     }
 
-    // deps size
-    size_t deps_size;
-    for (int i = 0; i < deps.u.arr.size; i++) {
-        deps_size = deps_size + strlen(depes[i]);
-    }
+    int args_count = deps.u.arr.size + flag_toml.u.arr.size + 1;
 
-    // flags size
-    size_t flags_size;
-    for (int i = 0; i < flag_toml.u.arr.size; i++) {
-        flags_size = flags_size + strlen(flags_list[i]);
-    }
-
-    char **args_list = malloc(deps_size + flags_size + 2 + 1);
+    char **args_list = malloc((args_count + 1) * sizeof(*args_list));
     for (int i = 0; i < deps.u.arr.size; i++)
         args_list[i] = depes[i];
 
@@ -137,9 +126,14 @@ int main(int argc, char *argv[]) {
          i++)
         args_list[i] = flags_list[i - deps.u.arr.size];
     args_list[deps.u.arr.size + flag_toml.u.arr.size] = "-c";
+    args_list[args_count] = NULL;
 
-    compile_all(src_files, args_list, compiler.u.s, src.u.arr.size);
+    compile_all(src_files, args_list, compiler.u.s, src.u.arr.size, args_count);
 
+    for (int i = 0; i < deps.u.arr.size; i++)
+        free(depes[i]);
+    for (int i = 0; i < flag_toml.u.arr.size; i++)
+        free(flags_list[i]);
     free(args_list);
     free(flag_query);
     free(flags);
