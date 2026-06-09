@@ -1,5 +1,5 @@
 [src]
-files = ["main.c"]
+files = ["main.c","parallel_compilation.c","link.c"]
 dependencies = ["tomlc17",]
 
 [debug]

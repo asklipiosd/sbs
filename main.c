@@ -1,9 +1,11 @@
+#include "link.h"
 #include "parallel_compilation.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <tomlc17.h>
 #include <unistd.h>
 
@@ -13,16 +15,16 @@ static void error(const char *msg, const char *msg1) {
 }
 
 int main(int argc, char *argv[]) {
+    mkdir(".sbs", 0755);
     toml_result_t result = toml_parse_file_ex("sbs.toml");
     char **src_files = NULL;
     char **depes = NULL;
     char **flags_list = NULL;
     char *flag_query = NULL;
-    char *flags = NULL;
     char *output_query = NULL;
 
     if (!result.ok) {
-        error(NULL, 0);
+        error("aaa", NULL);
     }
 
     // files
@@ -129,14 +131,16 @@ int main(int argc, char *argv[]) {
     args_list[args_count] = NULL;
 
     compile_all(src_files, args_list, compiler.u.s, src.u.arr.size, args_count);
+    link_all(src_files, src.u.arr.size, compiler.u.s, output.u.s, depes,
+             deps.u.arr.size);
 
     for (int i = 0; i < deps.u.arr.size; i++)
         free(depes[i]);
     for (int i = 0; i < flag_toml.u.arr.size; i++)
         free(flags_list[i]);
     free(args_list);
+    free(output_query);
     free(flag_query);
-    free(flags);
     free(flags_list);
     free(depes);
     for (int i = 0; i < src.u.arr.size; i++)

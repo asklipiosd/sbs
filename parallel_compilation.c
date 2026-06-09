@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
@@ -15,12 +16,19 @@ typedef struct {
 void compile_file(char *file, char *compiler, char **args, int args_count) {
     pid_t pid = fork();
     if (pid == 0) {
-        char **exec_args = malloc((args_count + 3) * sizeof(*exec_args));
+        char out_name[strlen(file) + 1];
+        strcpy(out_name, file);
+        out_name[strlen(file) - 1] = 'o';
+        char *output = malloc(strlen(file) + 1 + strlen(".sbs/"));
+        sprintf(output, ".sbs/%s", out_name);
+        char **exec_args = malloc((args_count + 5) * sizeof(*exec_args));
         exec_args[0] = compiler;
         for (int i = 0; i < args_count; i++)
             exec_args[i + 1] = args[i];
         exec_args[args_count + 1] = file;
-        exec_args[args_count + 2] = NULL;
+        exec_args[args_count + 2] = "-o";
+        exec_args[args_count + 3] = output;
+        exec_args[args_count + 4] = NULL;
         execvp(compiler, exec_args);
         _exit(1);
     } else if (pid > 0) {
